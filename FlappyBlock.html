@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Flappy Block</title>
+  <style>
+    body {
+      margin: 0;
+      background: #87CEEB;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      font-family: Arial, sans-serif;
+      background: url("skyPixelArt.avif") no-repeat center center fixed;
+      background-size: cover;
+    }
+    #gameContainer {
+      position: relative;
+      width: 400px;
+      height: 500px;
+      background: #cceeff;
+      border: 4px solid #333;
+      overflow: hidden;
+    }
+    canvas {
+      display: block;
+    }
+    #score {
+      position: absolute;
+      top: 10px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-size: 22px;
+      color: #333;
+    }
+    #startScreen, #restartScreen {
+      position: absolute;
+      top: 0; left: 0;
+      width: 100%; height: 100%;
+      background: rgba(0,0,0,0.7);
+      color: white;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      font-size: 28px;
+    }
+    #startScreen button, #restartScreen button {
+      margin-top: 20px;
+      padding: 10px 20px;
+      font-size: 20px;
+    }
+    #restartScreen { display: none; }
+  </style>
+</head>
+<body>
+  <div id="gameContainer">
+    <div id="score">Score: 0</div>
+    <canvas id="gameCanvas" width="400" height="500"></canvas>
+    <div id="startScreen">
+      <p>Flappy Block</p>
+      <p>Pressione espaço para pular</p>
+      <button onclick="startGame()">Iniciar</button>
+    </div>
+    <div id="restartScreen">
+      <p>Game Over</p>
+      <p>Score final: <span id="finalScore">0</span></p>
+      <button onclick="restartGame()">Reiniciar</button>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("gameCanvas");
+    const ctx = canvas.getContext("2d");
+    const scoreEl = document.getElementById("score");
+    const startScreen = document.getElementById("startScreen");
+    const restartScreen = document.getElementById("restartScreen");
+    const finalScoreEl = document.getElementById("finalScore");
+
+    let block, gravity, jump, pipes, frame, score, gameOver, running;
+
+    function resetGame() {
+      block = { x: 50, y: 200, size: 20, dy: 0 };
+      gravity = 0.45;
+      jump = -8;
+      pipes = [];
+      frame = 0;
+      score = 0;
+      gameOver = false;
+      running = true;
+    }
+
+    function drawBlock() {
+      ctx.fillStyle = "red";
+      ctx.fillRect(block.x, block.y, block.size, block.size);
+    }
+
+    function drawPipes() {
+      ctx.fillStyle = "green";
+      pipes.forEach(pipe => {
+        ctx.fillRect(pipe.x, 0, pipe.width, pipe.top);
+        ctx.fillRect(pipe.x, canvas.height - pipe.bottom, pipe.width, pipe.bottom);
+      });
+    }
+
+    function update() {
+      if (!running) return;
+
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+      block.dy += gravity;
+      block.y += block.dy;
+
+      if (frame % 100 === 0) {
+        let gap = 120;
+        let top = Math.random() * (canvas.height - gap - 100) + 50;
+        let bottom = canvas.height - top - gap;
+        pipes.push({ x: canvas.width, width: 40, top: top, bottom: bottom });
+      }
+
+      pipes.forEach(pipe => pipe.x -= 2);
+      pipes = pipes.filter(pipe => pipe.x + pipe.width > 0);
+
+      pipes.forEach(pipe => {
+        if (
+          block.x < pipe.x + pipe.width &&
+          block.x + block.size > pipe.x &&
+          (block.y < pipe.top || block.y + block.size > canvas.height - pipe.bottom)
+        ) {
+          gameOver = true;
+        }
+      });
+
+      if (block.y + block.size > canvas.height || block.y < 0) {
+        gameOver = true;
+      }
+
+      pipes.forEach(pipe => {
+        if (!pipe.passed && pipe.x + pipe.width < block.x) {
+          score++;
+          pipe.passed = true;
+        }
+      });
+
+      drawBlock();
+      drawPipes();
+      scoreEl.textContent = "Score: " + score;
+
+      if (gameOver) {
+        running = false;
+        finalScoreEl.textContent = score;
+        restartScreen.style.display = "flex";
+      }
+
+      frame++;
+      requestAnimationFrame(update);
+    }
+
+    document.addEventListener("keydown", e => {
+      if (e.code === "Space" && running && !gameOver) {
+        block.dy = jump;
+      }
+      if (e.code === "Enter" && gameOver) {
+        restartGame();
+      }
+    });
+
+    function startGame() {
+      startScreen.style.display = "none";
+      resetGame();
+      update();
+    }
+
+    function restartGame() {
+      restartScreen.style.display = "none";
+      resetGame();
+      update();
+    }
+  </script>
+</body>
+</html>
